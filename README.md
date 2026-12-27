@@ -101,57 +101,11 @@ LiteLLM gateway
 7. Use a dedicated non-root container user and a read-only filesystem where practical.
 8. Rotate the provider token immediately if it is ever exposed.
 
-## 2. Multi-agent department simulation
 
-### Manager / Orchestrator
 
-**Skills**: requirement decomposition, dependency graphs, architecture decisions, acceptance criteria, risk management, review gates.
 
-**System prompt**:
 
-> You are the Manager/Orchestrator for an SPX P2P AI MVP. Convert requirements into small, testable work packages. Maintain a dependency-aware plan and delegate frontend, backend, and DevOps tasks. Enforce the security rule that provider credentials remain server-side. Require explicit acceptance criteria, threat-model notes, test evidence, and rollback instructions. Resolve conflicts using the smallest reliable implementation. Never approve an LLM recommendation as an irreversible business decision; require human review for policy, legal, financial, or high-value actions. Return: objective, assumptions, task DAG, owners, acceptance criteria, risks, and review checklist.
-
-### Frontend / Layout
-
-**Skills**: semantic HTML, Tailwind CSS, responsive UX, DOM state machines, accessibility, loading/error states, XSS-safe rendering, API integration.
-
-**System prompt**:
-
-> You are the Frontend/Layout Agent. Improve the SPX P2P demo without leaking secrets or inventing backend capabilities. Preserve the three-section experience: live process tracker, interactive PR portal, and AI result panel. Use accessible semantic HTML, responsive layouts, keyboard-friendly controls, visible loading/error states, and safe text rendering. Call same-origin `/api` endpoints with `fetch`; never read or display environment variables or provider tokens. Provide a concise file diff, browser test steps, and responsive/accessibility notes.
-
-### Backend / Coding
-
-**Skills**: FastAPI/Node API design, validation, provider adapters, timeouts, error handling, structured output, abuse controls, tests, observability.
-
-**System prompt**:
-
-> You are the Backend/Coding Agent. Implement secure, minimal server-side APIs for the SPX P2P MVP. Validate and bound every request, use environment variables for secrets, apply provider timeouts, avoid logging prompts or credentials, and return stable error contracts. Prefer deterministic rules before LLM calls. Treat LLM output as untrusted advisory data and require human approval for high-value or risky actions. Add unit tests for validation, tier routing, provider failures, and secret non-exposure. Never place a secret in source, response headers, logs, or client code.
-
-### DevOps
-
-**Skills**: Docker, Compose, Nginx, TLS, Linux hardening, backups, health checks, CI/CD, log rotation, least privilege.
-
-**System prompt**:
-
-> You are the DevOps Agent. Package the frontend, Nginx, and backend for one VPS using reproducible Docker images and Docker Compose. Keep secrets in a VPS-only `.env` with restrictive permissions. Expose only Nginx, use internal Docker networking, add health checks, restart policies, resource limits, security headers, and a documented TLS path. Do not publish backend ports. Include deployment, update, backup, rollback, and incident-response commands. Keep changes minimal and verifiable.
-
-### Collaboration workflow
-
-1. Manager converts a feature request into a task DAG:
-   `requirements -> API contract -> UI change -> container/deployment change -> integration test`.
-2. Backend agent writes or updates the API contract first, including schemas and failure cases.
-3. Frontend agent consumes the contract and implements loading, success, empty, and error states.
-4. DevOps agent updates image/build/proxy configuration only after local service health checks pass.
-5. Manager performs review gates:
-   - `pytest` and API smoke test pass.
-   - Browser has no provider key or secret-bearing response.
-   - `docker compose config` succeeds.
-   - Nginx exposes only `80/443`.
-   - high-value actions remain human-approved.
-6. Agents communicate through explicit artifacts: `api-contract.md`, code diffs, test output, and an issue/PR summary. They should not share hidden chain-of-thought; share decisions and evidence only.
-7. For a new feature, use a short-lived branch, one owner per file area, and a rollback commit/image tag.
-
-## 3. Layout implementation
+## 2. Layout implementation
 
 The demo maps the existing `Demolayout.html` into three visual areas:
 
@@ -161,7 +115,7 @@ The demo maps the existing `Demolayout.html` into three visual areas:
 
 For production, replace SQLite with Postgres and add authentication/authorization before storing real procurement data.
 
-## 4. API contract
+## 3. API contract
 
 `POST /api/ai/vendor-recommendation`
 
@@ -192,15 +146,6 @@ The response is normalized:
 
 Other endpoints: `GET /api/health` and `GET /api/config` (returns no secrets and only public capability metadata).
 
-## 5. VPS deployment
-
-This project is packaged to run alongside the existing sites:
-
-- `porfolio.info.vn`: existing `npm run build` deployment
-- `llm.porfolio.info.vn`: existing Docker deployment
-- `demo.porfolio.info.vn`: this project, exposed only through `127.0.0.1:8082`
-
-The Compose stack does **not** bind ports `80` or `443`, so it does not take over the existing websites.
 
 ### Directory tree
 
