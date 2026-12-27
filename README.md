@@ -2,6 +2,65 @@
 
 A lightweight, single-VPS demo that separates a public static frontend from a server-side LLM proxy. The browser never receives the provider API key.
 
+## How I design a system with an LLM in it
+
+Rules decide whatever must be exact. The LLM advises where judgement is needed. People approve anything that commits money. I judge each AI step on **accuracy, consistency and cost**.
+
+### 1. Route by task type first, cost second
+
+```mermaid
+flowchart TD
+    T["Incoming task"] --> Q1{"Rule-based or fixed SKU?"}
+    Q1 -- Yes --> A["Path A: rule engine<br/>no tokens"]
+    Q1 -- No --> Q2{"Repeated question?"}
+    Q2 -- Yes --> C["Path C: semantic cache<br/>planned"]
+    Q2 -- No --> Q3{"Extraction, scoring or short text?"}
+    Q3 -- Yes --> B["Path B: local ML / SLM<br/>planned"]
+    Q3 -- No --> D["Path D: LLM contract and legal review<br/>always human-reviewed, planned"]
+    classDef planned stroke-dasharray: 5 5
+    class B,C,D planned
+```
+
+Path A here covers value tiering only; the e-Catalog check and the 30-day spend cap are still to be built.
+
+### 2. What the demo does with the LLM today
+
+```mermaid
+flowchart TD
+    R["Vendor recommendation request"] --> V["Input validation"]
+    V --> Q{"Under 10M VND?"}
+    Q -- Yes --> E["Rule engine picks vendor<br/>no LLM call"]
+    Q -- No --> L["LLM recommends a vendor<br/>JSON output, low temperature"]
+    L --> G{"Vendor is in the submitted list?"}
+    G -- No --> X["Return an error"]
+    G -- Yes --> H["Human review required"]
+```
+
+The model recommends and never approves. A vendor name that was not in the request is rejected.
+
+### 3. Procure-to-pay flow and human gates
+
+```mermaid
+flowchart TD
+    PR["Purchase request"] --> T{"Under 10M VND?"}
+    T -- Yes --> PO["Purchase order"]
+    T -- No --> H1["Human: approve request"]
+    H1 --> PO
+    PO --> GR["Human: confirm goods receipt"]
+    GR --> M{"3-way match:<br/>PO, receipt, invoice"}
+    M -- Match --> F["Human: finance approves payment"]
+    M -- Mismatch --> X["Exception: payment blocked"]
+```
+
+### Scope
+
+| Built in this demo | Designed, not built |
+|---|---|
+| Value tiering and Tier 1 auto-approval | e-Catalog check, 30-day spend cap, 3-quote rule |
+| LLM vendor recommendation with output check | Invoice OCR and vendor scoring (Path B) |
+| Approval, PO, receipt, 3-way match, audit log | Semantic cache (Path C) |
+| Cached LLM summaries (exact key, not semantic) | Contract review (Path D), payment and ERP posting, user access control |
+
 ## 1. Architecture
 
 This design follows conventional layered architecture, API gateway/reverse-proxy, stateless service, and twelve-factor configuration patterns. It is intentionally smaller than a microservice estate for a personal VPS.
@@ -29,7 +88,7 @@ LiteLLM gateway
 - **Nginx**: public entry point, TLS termination, static-file serving, `/api` reverse proxy, request-size and basic rate limits.
 - **Backend**: validates input, applies deterministic business rules, attaches `LLM_API_KEY` from the container environment, calls the provider, normalizes the response, and returns safe JSON.
 - **LLM provider**: external dependency; its key exists only in `.env` on the VPS.
-- **Persistence**: not required for this demo. Add Postgres/Redis only when there is a real need for durable PRs, authentication, queues, or semantic caching.
+- **Persistence**: SQLite stores workflows, test cases, the audit log and LLM summaries. Add Postgres/Redis only when there is a real need for authentication, queues, or semantic caching.
 
 ### Security boundaries
 
@@ -100,7 +159,7 @@ The demo maps the existing `Demolayout.html` into three visual areas:
 2. **Interactive Portal**: PR name, estimated VND value, criticality, and vendor context. A deterministic tier preview prevents unnecessary LLM calls for simple rules.
 3. **AI Output/Result Panel**: recommendation, rationale, confidence, and human-review warning. The UI displays safe plain text and never executes model-generated HTML.
 
-For production, replace the in-memory demo list with Postgres and add authentication/authorization before storing real procurement data.
+For production, replace SQLite with Postgres and add authentication/authorization before storing real procurement data.
 
 ## 4. API contract
 
